@@ -1,0 +1,29 @@
+{
+  "name": "soulprint",
+  "version": "2.0.2",
+  "description": "SOULPRINT 人格拓印机 · 自助问卷、专属邀请与人格生成工具",
+  "private": true,
+  "repository": "github:Fish-EA/SOULPRINT",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test --test-concurrency=1 test.mjs release-*.test.mjs",
+    "test:runtime": "SOULPRINT_TEST_BUNDLE=1 node --test --test-concurrency=1 release-*.test.mjs",
+    "release:check": "npm test && npm run beta && npm run test:runtime",
+    "beta": "wrangler deploy --dry-run --outdir .wrangler/beta && node beta.mjs",
+    "cloud:config": "node cloud-config.mjs",
+    "cloud:check": "node domain-check.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "aws4fetch": "^1.0.20",
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "miniflare": "^5.20261217.1",
+    "wrangler": "^4.177.0"
+  }
+}
