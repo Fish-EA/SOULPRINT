@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="application-version" content="2.0.2">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="回答一份问卷，让 AI 把你真实的说话习惯、性格和边界，提炼成一份可直接使用的人格提示词。">
+  <meta name="theme-color" content="#f1ebdf">
+  <title>人格拓印机 · SOULPRINT</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body><style>
+.assist,#notice,#stop{box-sizing:border-box;background:#fffaf0;color:#303d37;border:1px solid #cfbfaa;padding:20px;border-radius:18px;line-height:1.75}
+.assist{width:min(92%,980px);margin:16px auto}.assist summary{font-weight:bold;cursor:pointer}.assist textarea,.assist input{display:block;width:100%;margin:12px 0}.assist textarea{padding:12px;border:1px solid #ccc;border-radius:10px}
+dialog{width:min(92%,570px);max-height:85dvh}dialog::backdrop{background:#152f2c99}dialog p{margin:12px 0}dialog h2{font-size:24px}dialog button{margin-top:14px}#space{text-align:center;padding:10px;font-size:13px}
+</style>
+<div id="space"></div>
+<dialog id="stop"><h2>前台服务已暂停</h2><p>资源余量不足或暂时无法确认服务状态。请稍后再试。</p><button type="button" class="btn primary">重新检查</button></dialog>
+<dialog id="notice" aria-labelledby="notice-title"><h2 id="notice-title" tabindex="-1" autofocus>开始前，请保护你和他人的隐私</h2><span class="read-hint">请滑动至底部 ↓</span>
+<div id="site-statement" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><p><b>自愿参与</b>　聊天材料可以不提供。只使用有权分享的内容，群聊请先征得相关人员同意。涉及未成年人时请先征求监护人意见。</p>
+<p><b>先脱敏</b>　使用昵称，删除证件、住址、联系方式、医疗和财务信息、私密经历、密码及密钥。不要提交工作机密或他人隐私。</p>
+<p><b>数据去向</b>　自带 API 时浏览器直连所选服务商。选择站主 AI 时，本站服务器会临时处理并向模型服务商发送答卷和必要的聊天内容，包括作为背景的其他人发言。服务商可能按其规则留存数据，请先查看其隐私条款。本站后台不保存自助答卷和结果。</p>
+<p><b>设备安全</b>　答卷进度会留在浏览器，结果和密钥默认保留至标签页会话结束。选择记住密钥后会长期保存在浏览器中。请勿在共享设备使用，离开前清除本站数据。下载和复制的文件请自行保管。</p>
+<p><b>费用风险</b>　仅填写可信服务地址。测试、分段分析、生成及重试都可能计费。长文本会发起多次请求，取消操作不一定撤销已发生的费用。</p>
+<p><b>结果局限</b>　模型可能误认说话者、编造细节或误判情绪。结果仅供自我探索，不能替代心理评估、医疗建议或作为重大决定的唯一依据。</p>
+<p><b>使用边界</b>　禁止冒充真人、诈骗、骚扰、诽谤或未经同意传播他人画像。公开前核对内容并注明 AI 生成。本提醒不排除依法应承担的责任。</p>
+<label><input type=checkbox id="agree"> 我已阅读并理解以上提示，有权使用提交的材料。</label><div class="notice-buttons">
+<button class="btn ghost" id="cancel">暂不使用</button> <button class="btn primary" disabled id="accept">同意并继续</button></div></dialog>
+
+  <a class="skip-link" href="#app">跳到主要内容</a>
+  <div id="app" class="app"></div>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="engine-drawer" class="drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="engine-title" inert>
+    <div class="drawer-head">
+      <div>
+        <p class="kicker">ENGINE BAY</p>
+        <h2 id="engine-title">接入 AI 引擎</h2>
+      </div>
+      <button type="button" class="icon-btn" id="engine-close" aria-label="关闭引擎设置">×</button>
+    </div>
+
+    <div class="drawer-body"><details class="assist" open><summary>首次接入 AI</summary>① 到服务商官网开通模型并创建专用低额度密钥。<br>② 选择对应预设，核对官方 HTTPS 地址，填写已开通的模型名和密钥。<br>③ 测试连接并保存。浏览器直连需要服务商允许跨域访问，失败时请检查地址、权限和余额。不要将密钥发给他人。</details>
+      <button type="button" class="btn ghost" id="source-switch" hidden>切换 AI 来源</button><div id="managed-note" class="managed-note" hidden>
+        <span class="status-dot"></span>
+        <div>
+          <strong>本站已托管 AI 引擎</strong>
+          <p id="managed-note-text">直接答题即可，生成时由站点后端调用模型，你不需要填写密钥。</p>
+        </div>
+      </div>
+
+      <div id="engine-fields">
+        <div class="field">
+          <label for="ai-preset">服务商预设 <span class="field-note">仅自动填入地址和示例模型</span></label>
+          <select id="ai-preset" autocomplete="off"></select>
+        </div>
+        <div class="field">
+          <label for="ai-format">接口类型</label>
+          <select id="ai-format" autocomplete="off">
+            <option value="openai">OpenAI 兼容 · /chat/completions</option>
+            <option value="anthropic">Anthropic · /v1/messages</option>
+            <option value="gemini">Google Gemini · generateContent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ai-base">Base URL <span class="field-note">填到 /v1 或兼容路径为止</span></label>
+          <input id="ai-base" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://api.deepseek.com/v1">
+        </div>
+        <div class="field">
+          <label for="ai-key">API Key <span class="field-note">默认仅当前标签页</span></label>
+          <div class="key-wrap">
+            <input id="ai-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-…（本地模型可留空）">
+            <button type="button" id="ai-key-toggle" class="key-toggle" aria-label="显示或隐藏密钥">显示</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="remember-row"><input type="checkbox" id="remember-key"> 在此设备记住密钥（仅限私人设备）</label><br><label for="ai-model">模型名称 <span class="field-note">以服务商实际可用的模型 ID 为准</span></label>
+          <input id="ai-model" type="text" spellcheck="false" autocomplete="off" placeholder="deepseek-chat">
+        </div>
+        <details class="advanced">
+          <summary>高级参数</summary>
+          <div class="field range-field">
+            <label for="ai-temp">创造性 temperature <output id="ai-temp-val" for="ai-temp">0.70</output></label>
+            <input id="ai-temp" type="range" min="0" max="1" step="0.05" value="0.7">
+            <div class="range-legend"><span>更稳定</span><span>更灵活</span></div>
+          </div>
+          <div class="field">
+            <label for="ai-max">最大输出 tokens</label>
+            <input id="ai-max" type="number" min="256" max="32768" step="256" value="6144">
+          </div>
+        </details>
+      </div>
+
+      <div id="engine-test-status" class="test-status" role="status" hidden></div>
+      <p class="drawer-privacy">测试连接不会保存设置。点击「保存并关闭」后，自带密钥默认仅保留在当前标签页。勾选记住后会在此设备长期保存，取消勾选并保存可移除长期副本。</p>
+    </div>
+
+    <div class="drawer-foot">
+      <button type="button" id="ai-test" class="btn ghost small">测试连接</button>
+      <button type="button" id="ai-save" class="btn primary small">保存并关闭</button>
+    </div>
+  </aside>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./questions.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./assist.js"></script>
+  <script src="./app.js"></script>
+  <script src="./ui.js"></script>
+</body>
+</html>
