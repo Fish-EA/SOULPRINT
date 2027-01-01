@@ -1,0 +1,19 @@
+# Local build products and dependencies
+node_modules/
+.wrangler/
+.check-*/
+/SOULPRINT-*.html
+*.log
+__pycache__/
+.DS_Store
+
+# Per-deployment configuration and local data
+.env*
+.dev.vars*
+wrangler.*.toml
+*.pem
+*.key
+*.soulprint
+*.sqlite*
+*.db
+*.zip
